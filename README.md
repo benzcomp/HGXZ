@@ -243,8 +243,8 @@ docker exec HGXZ python -m HGXZ.cli --config /config/config.json --scan-existing
     "request_interval": 2,
     "timeout": 30,
     "categories": [
-      { "name": "AI成人短剧", "path": "/ai-duanju/", "library": "AI成人短剧" },
-      { "name": "AI成人漫剧", "path": "/ai-manju/", "library": "AI成人漫剧" }
+      { "name": "AI短剧", "path": "/ai-duanju/", "library": "AI短剧" },
+      { "name": "AI漫剧", "path": "/ai-manju/", "library": "AI漫剧" }
     ]
   },
   "download": {
