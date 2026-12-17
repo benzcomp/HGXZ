@@ -31,12 +31,12 @@
 
 ## 一、Docker 镜像信息
 
-- **镜像地址**：`ghcr.io/wx2cyj/hgxz:latest`
+- **镜像地址**：`ghcr.io/benzcomp/hgxz:latest`
 - **平台架构**：`linux/amd64`
 - **镜像可见性**：**公开（public）**，无需登录即可直接拉取：
 
   ```bash
-  docker pull ghcr.io/wx2cyj/hgxz:latest
+  docker pull ghcr.io/benzcomp/hgxz:latest
   ```
 
 ---
@@ -54,7 +54,7 @@ mkdir -p /mnt/user/appdata/HGXZ/config /mnt/user/appdata/HGXZ/data /mnt/user/app
 将项目中的 `config.example.json` 复制到 `/mnt/user/appdata/HGXZ/config/config.json`：
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/wx2cyj/HGXZ/main/config.example.json -o /mnt/user/appdata/HGXZ/config/config.json
+curl -sSL https://raw.githubusercontent.com/benzcomp/HGXZ/main/config.example.json -o /mnt/user/appdata/HGXZ/config/config.json
 ```
 
 > 也可以通过 SMB 共享或 Unraid 文件管理器直接在 `/mnt/user/appdata/HGXZ/config/` 下创建并编辑 `config.json`。
@@ -65,7 +65,7 @@ curl -sSL https://raw.githubusercontent.com/wx2cyj/HGXZ/main/config.example.json
 
 1. 在 Unraid 终端中，将本项目的模板文件下载到 Unraid 用户模板目录：
    ```bash
-   curl -sSL https://raw.githubusercontent.com/wx2cyj/HGXZ/main/unraid/hgxz.xml -o /boot/config/plugins/dockerMan/templates-user/my-hgxz.xml
+   curl -sSL https://raw.githubusercontent.com/benzcomp/HGXZ/main/unraid/hgxz.xml -o /boot/config/plugins/dockerMan/templates-user/my-hgxz.xml
    ```
 2. 进入 Unraid 网页端 **【Docker】** → 点击底部的 **【添加容器】（Add Container）**。
 3. 在 **【模板】（Template）** 下拉菜单中选择 **`HGXZ`**（系统会自动填充所有配置项）。
@@ -74,7 +74,7 @@ curl -sSL https://raw.githubusercontent.com/wx2cyj/HGXZ/main/config.example.json
 | 设置项 | 字段名 | 填写内容 | 说明 |
 |--------|--------|----------|------|
 | **名称** | Name | `HGXZ` | 容器名称 |
-| **存储库** | Repository | `ghcr.io/wx2cyj/hgxz:latest` | 镜像地址（公开，无需登录） |
+| **存储库** | Repository | `ghcr.io/benzcomp/hgxz:latest` | 镜像地址（公开，无需登录） |
 | **WebUI 端口** | Port: 8099 | `8099` | Web 界面访问端口，可按需修改 |
 | **配置文件目录** | Path: /config | `/mnt/user/appdata/HGXZ/config` | 存放 config.json |
 | **状态库目录** | Path: /data | `/mnt/user/appdata/HGXZ/data` | SQLite 数据库文件 |
@@ -94,7 +94,7 @@ curl -sSL https://raw.githubusercontent.com/wx2cyj/HGXZ/main/config.example.json
 
 ---
 
-### 第三步：访问与验证
+### 第三步：访问与验证（群晖 / 任意 Docker 主机通用）
 
 1. 启动完成后，在 **【Docker】** 页面找到 `HGXZ` 容器，点击图标选择 **【查看日志】（Logs）**，确认看到 WebUI 启动日志。
 2. 点击容器图标选择 **【WebUI】**，或直接在浏览器访问：
@@ -105,7 +105,46 @@ curl -sSL https://raw.githubusercontent.com/wx2cyj/HGXZ/main/config.example.json
 
 ---
 
-## 三、Docker CLI 命令行运行（备用）
+## 三、群晖（Synology）Container Manager 部署
+
+在群晖 DSM 的 Container Manager（容器）中，用「项目」方式部署最省事：
+
+1. 在文件管理器中创建目录，例如：
+   - `/docker/hgxz/config`、`/docker/hgxz/data`、`/docker/hgxz/logs`
+   - 媒体目录指向你的媒体库，例如 `/media/HG`
+2. 打开 Container Manager → **项目** → **新增**，项目名随意（如 `hgxz`），路径选择上面的目录。
+3. 来源选择「添加 compose.yaml」，填入以下内容（按你的实际路径与代理调整）：
+
+```yaml
+services:
+  hgxz:
+    image: ghcr.io/benzcomp/hgxz:latest
+    container_name: hgxz
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    environment:
+      - TZ=Asia/Shanghai
+      - SCHEDULE=03:30
+      - UMASK=000
+      # 国内网络访问黄果站点需要代理时填写，例如：
+      # - HTTP_PROXY=http://192.168.2.6:10086
+      # - HTTPS_PROXY=http://192.168.2.6:10086
+      - NO_PROXY=127.0.0.1,localhost
+    volumes:
+      - /docker/hgxz/config:/config
+      - /docker/hgxz/data:/data
+      - /docker/hgxz/logs:/logs
+      - /media/HG:/media
+```
+
+4. 点击「完成」，Container Manager 会自动拉取镜像并启动；浏览器访问 `http://[NAS IP]:8099` 即可打开 WebUI。
+
+> 💡 镜像为公开仓库，无需登录；国内拉取 GHCR 较慢时可为 Docker 守护进程配置代理，或先在可访问的环境导出/导入镜像。
+
+---
+
+## 四、Docker CLI 命令行运行（备用）
 
 如果不使用 Unraid 模板，也可以直接在终端运行以下命令：
 
@@ -123,12 +162,12 @@ docker run -d --name HGXZ \
   -e HTTP_PROXY=http://192.168.2.6:10086 \
   -e HTTPS_PROXY=http://192.168.2.6:10086 \
   -e NO_PROXY=127.0.0.1,localhost \
-  ghcr.io/wx2cyj/hgxz:latest
+  ghcr.io/benzcomp/hgxz:latest
 ```
 
 ---
 
-## 四、WebUI 界面说明
+## 五、WebUI 界面说明
 
 | 页面 | 内容 |
 |------|------|
@@ -147,7 +186,7 @@ docker run -d --name HGXZ \
 
 ---
 
-## 五、命令行用法（容器内 / 本地）
+## 六、命令行用法（容器内 / 本地）
 
 daemon 模式由 `--daemon` 显式开启，其余子命令直接运行：
 
@@ -182,7 +221,7 @@ docker exec HGXZ python -m HGXZ.cli --config /config/config.json --scan-existing
 
 ---
 
-## 六、配置文件详细说明
+## 七、配置文件详细说明
 
 配置文件路径：`/mnt/user/appdata/HGXZ/config/config.json`（完整模板见仓库根目录 `config.example.json`）
 
@@ -239,7 +278,7 @@ docker exec HGXZ python -m HGXZ.cli --config /config/config.json --scan-existing
 
 ---
 
-## 七、Emby / Jellyfin 刮削结构
+## 八、Emby / Jellyfin 刮削结构
 
 下载完成后的媒体库结构直接兼容 Emby 和 Jellyfin，无需额外刮削插件：
 
@@ -265,7 +304,7 @@ docker exec HGXZ python -m HGXZ.cli --config /config/config.json --scan-existing
 
 ---
 
-## 八、常见问题
+## 九、常见问题
 
 | 现象 | 原因与处理 |
 |------|-----------|
