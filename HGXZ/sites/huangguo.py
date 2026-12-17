@@ -8,11 +8,16 @@ class HuangGuoAI(HgPlatformSite):
     """黄果短剧 (huangguoai) adapter."""
 
     NAME = 'huangguo'
-    BASE_URL = 'https://huangguoai.com'
+    BASE_URL = 'https://d2f1636icqru0f.cloudfront.net'
     STUDIO = '黄果短剧'
     REQUEST_INTERVAL = 2.0
     TIMEOUT = 30
-    LINE_PAGES = ('https://huangguoai.ai/', 'https://huangguoai.com/go-home/')
+    LINE_PAGES = (
+        'https://d2f1636icqru0f.cloudfront.net/go-home/',
+        'https://d2prlw64zv3q3a.cloudfront.net/go-home/',
+        'https://huangguoai.ai/',
+        'https://huangguoai.com/go-home/',
+    )
     CATEGORIES = (
         Category('AI短剧', '/ai-duanju/', 'AI短剧'),
         Category('AI漫剧', '/ai-manju/', 'AI漫剧'),
