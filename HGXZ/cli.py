@@ -583,6 +583,29 @@ class Archiver:
                  site_name, data_id, row['title'], directories)
         return {'albums': 1, 'directories': directories}
 
+    def undelete_album(self, site_name: str, data_id: int, *,
+                       subscribe: bool = False) -> dict | None:
+        """Undo a soft-delete: bring the album back to list/sync flows.
+
+        The delete flow removed the media folder and the display sidecar, so
+        a restored album starts without files: its episode rows are dropped
+        (their paths no longer exist) and the subscription flag is reset per
+        the caller's choice.  The next manual sync ("同步此专辑") re-fetches
+        metadata from the site and re-downloads the episodes as subscribed.
+        """
+        row = self.state.album_row(site_name, data_id)
+        if not row or not int(row['deleted'] or 0):
+            return None
+        album_pk = int(row['id'])
+        self.state.mark_album_undeleted(site_name, data_id,
+                                        subscribe=subscribe)
+        episodes = self.state.delete_episodes(album_pk)
+        LOG.info('已恢复专辑: %s-%s [%s]，清除过期剧集记录 %d 条，订阅=%s',
+                 site_name, data_id, row['title'], episodes,
+                 '是' if subscribe else '否')
+        return {'albums': 1, 'episodes_cleared': episodes,
+                'subscribe': bool(subscribe)}
+
     def settle_display_files(self, site: IAiShortVideoSite, album: Album,
                              album_pk: int, album_dir: Path,
                              done: int) -> None:
